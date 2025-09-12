@@ -1,7 +1,12 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { generateLogoShape, generatePlaneShape, generateSatelliteShape, generateDashboardShape } from '../utils/shapeGenerators';
+import { 
+  generateEnhancedLogoShape, 
+  generateEnhancedPlaneShape, 
+  generateEnhancedSatelliteShape, 
+  generateEnhancedDashboardShape 
+} from '../utils/enhancedShapeGenerators';
 
-const PARTICLE_COUNT = 2500;
+const PARTICLE_COUNT = 3000;
 
 export function useParticleAnimation() {
   const [currentShape, setCurrentShape] = useState<string>('logo');
@@ -10,9 +15,9 @@ export function useParticleAnimation() {
   const [isAnimating, setIsAnimating] = useState(false);
   const sequenceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Initialize with logo shape
+  // Initialize with enhanced logo shape
   useEffect(() => {
-    const logoPositions = generateLogoShape(PARTICLE_COUNT);
+    const logoPositions = generateEnhancedLogoShape(PARTICLE_COUNT);
     setTargetPositions(logoPositions);
   }, []);
 
@@ -23,23 +28,23 @@ export function useParticleAnimation() {
   }, []);
 
   const showLogo = useCallback(() => {
-    const positions = generateLogoShape(PARTICLE_COUNT);
+    const positions = generateEnhancedLogoShape(PARTICLE_COUNT);
     updateShape('logo', positions, 'Company Logo');
   }, [updateShape]);
 
   const showPlane = useCallback(() => {
-    const positions = generatePlaneShape(PARTICLE_COUNT);
-    updateShape('plane', positions, 'Airplane');
+    const positions = generateEnhancedPlaneShape(PARTICLE_COUNT);
+    updateShape('plane', positions, 'Enhanced Airplane');
   }, [updateShape]);
 
   const showSatellite = useCallback(() => {
-    const positions = generateSatelliteShape(PARTICLE_COUNT);
-    updateShape('satellite', positions, 'Satellite');
+    const positions = generateEnhancedSatelliteShape(PARTICLE_COUNT);
+    updateShape('satellite', positions, 'Advanced Satellite');
   }, [updateShape]);
 
   const showDashboard = useCallback(() => {
-    const positions = generateDashboardShape(PARTICLE_COUNT);
-    updateShape('dashboard', positions, 'Dashboard Interface');
+    const positions = generateEnhancedDashboardShape(PARTICLE_COUNT);
+    updateShape('dashboard', positions, 'Advanced Dashboard');
   }, [updateShape]);
 
   const startSequence = useCallback(() => {

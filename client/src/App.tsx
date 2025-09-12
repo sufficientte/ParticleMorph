@@ -1,7 +1,7 @@
 import { Canvas } from "@react-three/fiber";
 import React, { Suspense, useEffect, useState, Component, ReactNode } from "react";
 import "@fontsource/inter";
-import ParticleSystem from "./components/ParticleSystem";
+import ShaderParticleSystem from "./components/ShaderParticleSystem";
 import Controls from "./components/Controls";
 import StageInfo from "./components/StageInfo";
 
@@ -157,7 +157,7 @@ function App() {
               </mesh>
             }
           >
-            <ParticleSystem />
+            <ShaderParticleSystem />
           </Suspense>
         </Canvas>
       </WebGLErrorBoundary>
