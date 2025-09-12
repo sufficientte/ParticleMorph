@@ -306,13 +306,16 @@ export default function PhysicsParticleSystem() {
     const material = createAdvancedShaderMaterial();
     materialRef.current = material;
 
-    // Initialize physics engine with starting positions
-    if (physicsEngineRef.current) {
-      physicsEngineRef.current.setPositions(positions);
-    }
-
     return { geometry, material };
   }, []);
+
+  // Initialize physics engine after geometry is created
+  useEffect(() => {
+    if (physicsEngineRef.current && geometry) {
+      const initialPositions = geometry.attributes.position.array as Float32Array;
+      physicsEngineRef.current.setPositions(initialPositions);
+    }
+  }, [geometry]);
 
   // Advanced physics-based animation loop
   useFrame((state) => {
@@ -400,11 +403,26 @@ export default function PhysicsParticleSystem() {
     particlesRef.current.geometry.attributes.size.needsUpdate = true;
     particlesRef.current.geometry.attributes.velocity.needsUpdate = true;
     
-    // Update 3D audio listener position
-    if (listenerRef.current) {
-      listenerRef.current.positionX.setValueAtTime(0, audioContextRef.current!.currentTime);
-      listenerRef.current.positionY.setValueAtTime(0, audioContextRef.current!.currentTime);
-      listenerRef.current.positionZ.setValueAtTime(30, audioContextRef.current!.currentTime);
+    // Update 3D audio listener position to match camera
+    if (listenerRef.current && audioContextRef.current) {
+      const camera = state.camera;
+      const currentTime = audioContextRef.current.currentTime;
+      
+      listenerRef.current.positionX.setValueAtTime(camera.position.x, currentTime);
+      listenerRef.current.positionY.setValueAtTime(camera.position.y, currentTime);
+      listenerRef.current.positionZ.setValueAtTime(camera.position.z, currentTime);
+      
+      // Sync listener orientation with camera
+      const cameraDirection = new THREE.Vector3();
+      camera.getWorldDirection(cameraDirection);
+      const cameraUp = camera.up;
+      
+      listenerRef.current.forwardX.setValueAtTime(cameraDirection.x, currentTime);
+      listenerRef.current.forwardY.setValueAtTime(cameraDirection.y, currentTime);
+      listenerRef.current.forwardZ.setValueAtTime(cameraDirection.z, currentTime);
+      listenerRef.current.upX.setValueAtTime(cameraUp.x, currentTime);
+      listenerRef.current.upY.setValueAtTime(cameraUp.y, currentTime);
+      listenerRef.current.upZ.setValueAtTime(cameraUp.z, currentTime);
     }
   });
 
