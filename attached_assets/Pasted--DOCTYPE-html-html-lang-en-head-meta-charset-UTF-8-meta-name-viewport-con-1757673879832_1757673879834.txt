@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hero Animation Transition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0f0f0f 100%);
+            overflow: hidden;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        #container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        #canvas {
+            display: block;
+            background: radial-gradient(circle at center, rgba(30,30,30,0.8) 0%, rgba(0,0,0,1) 70%);
+        }
+        
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            background: linear-gradient(45deg, #333, #555);
+            color: #fff;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            backdrop-filter: blur(10px);
+        }
+        
+        .btn:hover {
+            background: linear-gradient(45deg, #444, #666);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+        
+        .btn.active {
+            background: linear-gradient(45deg, #007acc, #0099ff);
+            box-shadow: 0 4px 20px rgba(0,153,255,0.3);
+        }
+        
+        .info {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            color: #ccc;
+            font-size: 14px;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .sequence-info {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            color: #ccc;
+            font-size: 16px;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            background: rgba(0,0,0,0.3);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+            min-width: 200px;
+        }
+        
+        .current-stage {
+            color: #00ccff;
+            font-weight: bold;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <canvas id="canvas"></canvas>
+        
+        <div class="info">
+            <div><strong>3D Hero Animation</strong></div>
+            <div>Logo → Particles → Shapes → Logo</div>
+            <div style="margin-top: 10px; font-size: 12px; opacity: 0.8;">
+                Dark theme optimized<br>
+                Premium particle effects
+            </div>
+        </div>
+        
+        <div class="sequence-info">
+            <div class="current-stage" id="currentStage">Company Logo</div>
+            <div style="font-size: 14px; opacity: 0.8;">
+                Sequence: Logo → Plane → Satellite → Dashboard
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="btn active" onclick="showLogo()">Logo</button>
+            <button class="btn" onclick="startSequence()">Start Sequence</button>
+            <button class="btn" onclick="showPlane()">Plane</button>
+            <button class="btn" onclick="showSatellite()">Satellite</button>
+            <button class="btn" onclick="showDashboard()">Dashboard</button>
+            <button class="btn" onclick="resetAnimation()">Reset</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        let scene, camera, renderer, particles, currentShape = 'logo';
+        let animationId;
+        const particleCount = 1500;
+        let targetPositions = [];
+        let currentPositions = [];
+        let isAnimating = false;
+        
+        function init() {
+            const canvas = document.getElementById('canvas');
+            
+            // Create scene
+            scene = new THREE.Scene();
+            
+            // Create camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 0, 30);
+            
+            // Create renderer
+            renderer = new THREE.WebGLRenderer({ 
+                canvas: canvas, 
+                antialias: true, 
+                alpha: true 
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x000000, 0);
+            
+            // Create particles
+            createParticles();
+            
+            // Start with logo
+            generateLogoShape();
+            
+            // Start animation
+            animate();
+            
+            console.log('Three.js initialized successfully');
+        }
+        
+        function createParticles() {
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const colors = new Float32Array(particleCount * 3);
+            
+            // Initialize random positions
+            for (let i = 0; i < particleCount; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 50;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 50;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 20;
+                
+                // Blue to cyan gradient colors
+                colors[i * 3] = 0.2 + Math.random() * 0.3;     // R
+                colors[i * 3 + 1] = 0.6 + Math.random() * 0.4; // G
+                colors[i * 3 + 2] = 1.0;                        // B
+            }
+            
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            
+            // Simple point material
+            const material = new THREE.PointsMaterial({
+                size: 2,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.8,
+                blending: THREE.AdditiveBlending
+            });
+            
+            particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+            
+            // Store current positions
+            currentPositions = Array.from(positions);
+            
+            console.log('Particles created:', particleCount);
+        }
+        
+        function generateLogoShape() {
+            const positions = [];
+            
+            // Create company logo - circular design with inner elements
+            for (let i = 0; i < particleCount; i++) {
+                const t = i / particleCount;
+                
+                if (t < 0.4) {
+                    // Outer ring
+                    const angle = t * Math.PI * 2 * 2.5;
+                    const radius = 8 + Math.sin(angle * 3) * 1.5;
+                    positions.push(
+                        Math.cos(angle) * radius + (Math.random() - 0.5) * 2,
+                        Math.sin(angle) * radius + (Math.random() - 0.5) * 2,
+                        (Math.random() - 0.5) * 3
+                    );
+                } else if (t < 0.7) {
+                    // Inner circle
+                    const angle = Math.random() * Math.PI * 2;
+                    const radius = Math.random() * 4;
+                    positions.push(
+                        Math.cos(angle) * radius,
+                        Math.sin(angle) * radius,
+                        (Math.random() - 0.5) * 2
+                    );
+                } else {
+                    // Center dot and lines
+                    const lineT = (t - 0.7) / 0.3;
+                    if (lineT < 0.3) {
+                        // Center cluster
+                        positions.push(
+                            (Math.random() - 0.5) * 2,
+                            (Math.random() - 0.5) * 2,
+                            (Math.random() - 0.5) * 1
+                        );
+                    } else {
+                        // Radiating lines
+                        const angle = Math.floor(Math.random() * 8) * (Math.PI * 2 / 8);
+                        const radius = 2 + Math.random() * 6;
+                        positions.push(
+                            Math.cos(angle) * radius,
+                            Math.sin(angle) * radius,
+                            (Math.random() - 0.5) * 2
+                        );
+                    }
+                }
+            }
+            
+            targetPositions = positions;
+            updateStageInfo('Company Logo');
+            console.log('Logo shape generated');
+        }
+        
+        function generatePlaneShape() {
+            const positions = [];
+            
+            for (let i = 0; i < particleCount; i++) {
+                const t = i / particleCount;
+                
+                if (t < 0.5) {
+                    // Fuselage
+                    const fuselageT = t * 2;
+                    const x = (fuselageT - 0.5) * 20;
+                    const y = Math.sin(fuselageT * Math.PI) * 2;
+                    const z = (Math.random() - 0.5) * 2;
+                    positions.push(x, y, z);
+                } else if (t < 0.8) {
+                    // Wings
+                    const wingT = (t - 0.5) / 0.3;
+                    const x = -2 + wingT * 4;
+                    const y = (Math.random() - 0.5) * 16;
+                    const z = (Math.random() - 0.5) * 1.5;
+                    positions.push(x, y, z);
+                } else {
+                    // Tail
+                    const tailT = (t - 0.8) / 0.2;
+                    const x = -8 + tailT * 4;
+                    const y = tailT * 6;
+                    const z = (Math.random() - 0.5) * 2;
+                    positions.push(x, y, z);
+                }
+            }
+            
+            targetPositions = positions;
+            updateStageInfo('Airplane');
+            console.log('Plane shape generated');
+        }
+        
+        function generateSatelliteShape() {
+            const positions = [];
+            
+            for (let i = 0; i < particleCount; i++) {
+                const t = i / particleCount;
+                
+                if (t < 0.3) {
+                    // Main body
+                    const x = (Math.random() - 0.5) * 6;
+                    const y = (Math.random() - 0.5) * 6;
+                    const z = (Math.random() - 0.5) * 8;
+                    positions.push(x, y, z);
+                } else if (t < 0.7) {
+                    // Solar panels
+                    const panelT = (t - 0.3) / 0.4;
+                    const side = panelT < 0.5 ? -1 : 1;
+                    const localT = (panelT % 0.5) * 2;
+                    const x = side * (8 + Math.random() * 6);
+                    const y = (localT - 0.5) * 10;
+                    const z = (Math.random() - 0.5) * 1.5;
+                    positions.push(x, y, z);
+                } else {
+                    // Antenna dish
+                    const dishT = (t - 0.7) / 0.3;
+                    const angle = dishT * Math.PI * 2;
+                    const radius = Math.random() * 4;
+                    const x = Math.cos(angle) * radius;
+                    const y = Math.sin(angle) * radius + 8;
+                    const z = Math.random() * 2;
+                    positions.push(x, y, z);
+                }
+            }
+            
+            targetPositions = positions;
+            updateStageInfo('Satellite');
+            console.log('Satellite shape generated');
+        }
+        
+        function generateDashboardShape() {
+            const positions = [];
+            
+            for (let i = 0; i < particleCount; i++) {
+                const t = i / particleCount;
+                
+                if (t < 0.4) {
+                    // Main screen
+                    const x = (Math.random() - 0.5) * 20;
+                    const y = (Math.random() - 0.5) * 12;
+                    const z = (Math.random() - 0.5) * 1.5;
+                    positions.push(x, y, z);
+                } else if (t < 0.6) {
+                    // Side panels
+                    const panelT = (t - 0.4) / 0.2;
+                    const side = panelT < 0.5 ? -1 : 1;
+                    const x = side * (15 + Math.random() * 5);
+                    const y = (Math.random() - 0.5) * 15;
+                    const z = (Math.random() - 0.5) * 2;
+                    positions.push(x, y, z);
+                } else {
+                    // Data visualization
+                    const vizT = (t - 0.6) / 0.4;
+                    const x = (vizT - 0.5) * 25;
+                    const y = Math.sin(vizT * Math.PI * 6) * 6;
+                    const z = Math.cos(vizT * Math.PI * 4) * 1.5;
+                    positions.push(x, y, z);
+                }
+            }
+            
+            targetPositions = positions;
+            updateStageInfo('Dashboard Interface');
+            console.log('Dashboard shape generated');
+        }
+        
+        function animateToTarget() {
+            if (isAnimating || targetPositions.length === 0) return;
+            
+            isAnimating = true;
+            const startTime = Date.now();
+            const duration = 2000;
+            const startPositions = [...currentPositions];
+            
+            function updateParticles() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Smooth easing
+                const eased = progress < 0.5 
+                    ? 2 * progress * progress 
+                    : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+                
+                const positions = particles.geometry.attributes.position.array;
+                
+                for (let i = 0; i < particleCount; i++) {
+                    const i3 = i * 3;
+                    
+                    // Add some turbulence during transition
+                    const turbulence = Math.sin(progress * Math.PI) * 3;
+                    const randomX = (Math.random() - 0.5) * turbulence;
+                    const randomY = (Math.random() - 0.5) * turbulence;
+                    const randomZ = (Math.random() - 0.5) * turbulence;
+                    
+                    positions[i3] = startPositions[i3] + (targetPositions[i3] - startPositions[i3]) * eased + randomX;
+                    positions[i3 + 1] = startPositions[i3 + 1] + (targetPositions[i3 + 1] - startPositions[i3 + 1]) * eased + randomY;
+                    positions[i3 + 2] = startPositions[i3 + 2] + (targetPositions[i3 + 2] - startPositions[i3 + 2]) * eased + randomZ;
+                    
+                    // Update current positions
+                    if (progress >= 1) {
+                        currentPositions[i3] = targetPositions[i3];
+                        currentPositions[i3 + 1] = targetPositions[i3 + 1];
+                        currentPositions[i3 + 2] = targetPositions[i3 + 2];
+                    }
+                }
+                
+                particles.geometry.attributes.position.needsUpdate = true;
+                
+                if (progress < 1) {
+                    requestAnimationFrame(updateParticles);
+                } else {
+                    isAnimating = false;
+                    console.log('Animation complete');
+                }
+            }
+            
+            updateParticles();
+        }
+        
+        function animate() {
+            animationId = requestAnimationFrame(animate);
+            
+            const time = Date.now() * 0.001;
+            
+            // Gentle rotation
+            if (particles) {
+                particles.rotation.y = time * 0.05;
+                particles.rotation.x = Math.sin(time * 0.2) * 0.05;
+            }
+            
+            renderer.render(scene, camera);
+        }
+        
+        function updateStageInfo(stage) {
+            document.getElementById('currentStage').textContent = stage;
+        }
+        
+        function updateActiveButton(buttonText) {
+            document.querySelectorAll('.btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.textContent === buttonText) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+        
+        // Control functions
+        function showLogo() {
+            generateLogoShape();
+            animateToTarget();
+            updateActiveButton('Logo');
+        }
+        
+        function showPlane() {
+            generatePlaneShape();
+            animateToTarget();
+            updateActiveButton('Plane');
+        }
+        
+        function showSatellite() {
+            generateSatelliteShape();
+            animateToTarget();
+            updateActiveButton('Satellite');
+        }
+        
+        function showDashboard() {
+            generateDashboardShape();
+            animateToTarget();
+            updateActiveButton('Dashboard');
+        }
+        
+        function startSequence() {
+            updateActiveButton('Start Sequence');
+            let step = 0;
+            
+            function nextStep() {
+                switch(step) {
+                    case 0:
+                        showLogo();
+                        break;
+                    case 1:
+                        showPlane();
+                        break;
+                    case 2:
+                        showSatellite();
+                        break;
+                    case 3:
+                        showDashboard();
+                        break;
+                    case 4:
+                        showLogo();
+                        return;
+                }
+                step++;
+                setTimeout(nextStep, 3000);
+            }
+            
+            nextStep();
+        }
+        
+        function resetAnimation() {
+            showLogo();
+            updateActiveButton('Logo');
+        }
+        
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        // Error handling
+        window.addEventListener('error', (e) => {
+            console.error('Error occurred:', e);
+        });
+        
+        // Initialize when page loads
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>
