@@ -164,6 +164,18 @@ function App() {
 
       {/* Controls */}
       <Controls />
+
+      {/* Reference */}
+      <div className="absolute bottom-4 right-4 z-20">
+        <a 
+          href="https://scale.com" 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="text-gray-400 hover:text-cyan-400 text-xs transition-colors duration-200 backdrop-blur-md bg-black/20 px-2 py-1 rounded border border-white/10"
+        >
+          scale.com
+        </a>
+      </div>
     </div>
   );
 }
