@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import { useParticleAnimation } from '../hooks/useParticleAnimation';
 import { ParticlePhysicsEngine } from '../utils/particlePhysics';
 
-const PARTICLE_COUNT = 3000; // Enhanced particle count
+const PARTICLE_COUNT = 1200; // Professional particle count - Scale.com style
 const TRAIL_LENGTH = 5;
 
-// Advanced custom shader material with enhanced effects
-const createAdvancedShaderMaterial = () => {
+// Scale.com inspired clean, professional shader material
+const createScaleInspiredShaderMaterial = () => {
   const vertexShader = `
     attribute float size;
     attribute vec3 customColor;
@@ -21,26 +21,20 @@ const createAdvancedShaderMaterial = () => {
         vColor = customColor;
         vVelocity = velocity;
         
-        // Enhanced vertex animation with physics influence
+        // Clean, minimal movement - professional aesthetic
         vec3 pos = position;
         
-        // Multi-layered displacement
-        float wave1 = sin(time * 1.8 + position.y * 0.02 + position.x * 0.01) * 0.3;
-        float wave2 = cos(time * 2.3 + position.z * 0.015 + position.x * 0.008) * 0.2;
-        float wave3 = sin(time * 1.1 + length(position) * 0.01) * 0.15;
-        
-        pos.x += wave1 * (1.0 + velocity * 0.5);
-        pos.y += wave2 * (1.0 + velocity * 0.3);
-        pos.z += wave3 * (1.0 + velocity * 0.4);
+        // Subtle, geometric displacement - corporate style
+        float subtleWave = sin(time * 0.5 + position.y * 0.01) * 0.1;
+        pos.y += subtleWave;
         
         vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
         
-        // Dynamic size based on distance, time, and velocity
-        float dynamicSize = size * (400.0 / -mvPosition.z);
-        dynamicSize *= (1.0 + sin(time * 5.0 + length(position) * 0.1) * 0.3);
-        dynamicSize *= (1.0 + velocity * 0.8); // Size increases with velocity
+        // Clean, consistent sizing - professional appearance
+        float cleanSize = size * (300.0 / -mvPosition.z);
+        cleanSize *= (0.8 + sin(time * 2.0) * 0.1); // Minimal pulsing
         
-        gl_PointSize = dynamicSize;
+        gl_PointSize = cleanSize;
         gl_Position = projectionMatrix * mvPosition;
     }
   `;
@@ -59,29 +53,16 @@ const createAdvancedShaderMaterial = () => {
             discard;
         }
         
-        // Create complex glowing effect with velocity influence
-        float innerCore = 1.0 - smoothstep(0.0, 0.2, r);
-        float middleGlow = 1.0 - smoothstep(0.2, 0.6, r);
-        float outerGlow = 1.0 - smoothstep(0.6, 1.0, r);
+        // Clean, professional appearance - Scale.com style
+        float smoothCircle = 1.0 - smoothstep(0.0, 1.0, r);
+        float alpha = smoothCircle * 0.7; // Professional opacity
         
-        float alpha = innerCore * 0.9 + middleGlow * 0.5 + outerGlow * 0.2;
+        // Minimal pulsing - corporate aesthetic
+        float subtlePulse = sin(time * 1.5) * 0.1 + 0.9;
+        alpha *= subtlePulse;
         
-        // Enhanced pulsing with velocity modulation
-        float pulse = sin(time * 4.0) * 0.15 + 0.85;
-        float velocityPulse = sin(time * 6.0 + vVelocity * 10.0) * 0.2 + 0.8;
-        alpha *= pulse * velocityPulse;
-        
-        // Dynamic color mixing with velocity-based hue shifting
-        vec3 baseColor = vColor;
-        vec3 velocityColor = vec3(0.2, 0.4, 1.0); // Blue for high velocity
-        float velocityMix = clamp(vVelocity * 2.0, 0.0, 0.6);
-        
-        vec3 finalColor = mix(baseColor, velocityColor, velocityMix);
-        finalColor *= (1.0 + innerCore * 1.2); // Brighten the core
-        
-        // Add subtle rim lighting
-        float rim = 1.0 - abs(dot(normalize(cxy), vec2(0.0, 1.0)));
-        finalColor += vec3(0.1, 0.3, 0.6) * rim * outerGlow * 0.3;
+        // Professional color scheme - clean and minimal
+        vec3 finalColor = vColor;
         
         gl_FragColor = vec4(finalColor, alpha);
     }
@@ -276,24 +257,40 @@ export default function PhysicsParticleSystem() {
     const sizes = new Float32Array(PARTICLE_COUNT);
     const velocities = new Float32Array(PARTICLE_COUNT);
 
-    // Initialize with enhanced distribution and properties
+    // Clean, professional distribution - Scale.com aesthetic
     for (let i = 0; i < PARTICLE_COUNT; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 50;
-      positions[i * 3 + 1] = (Math.random() - 0.5) * 50;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 20;
+      positions[i * 3] = (Math.random() - 0.5) * 40;
+      positions[i * 3 + 1] = (Math.random() - 0.5) * 40;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 15;
 
-      // Enhanced color palette with physically-based variations
-      const hue = 0.45 + Math.random() * 0.35; // Extended range
-      const saturation = 0.5 + Math.random() * 0.5;
-      const lightness = 0.3 + Math.random() * 0.6;
+      // Professional color palette - Scale.com corporate colors
+      const colorVariation = Math.random();
+      let hue, saturation, lightness;
+      
+      if (colorVariation < 0.4) {
+        // Primary: Professional blue-gray
+        hue = 0.58; // Blue-gray
+        saturation = 0.3 + Math.random() * 0.2;
+        lightness = 0.6 + Math.random() * 0.3;
+      } else if (colorVariation < 0.7) {
+        // Secondary: Clean white/light gray
+        hue = 0.6;
+        saturation = 0.1;
+        lightness = 0.8 + Math.random() * 0.2;
+      } else {
+        // Accent: Subtle green (Scale.com brand)
+        hue = 0.33; // Green
+        saturation = 0.4;
+        lightness = 0.7 + Math.random() * 0.2;
+      }
       
       const color = new THREE.Color().setHSL(hue, saturation, lightness);
       colors[i * 3] = color.r;
       colors[i * 3 + 1] = color.g;
       colors[i * 3 + 2] = color.b;
       
-      // Variable particle properties
-      sizes[i] = 0.6 + Math.random() * 1.2;
+      // Professional, consistent particle properties
+      sizes[i] = 0.8 + Math.random() * 0.4; // Smaller, more uniform
       velocities[i] = 0.0; // Will be updated by physics
     }
 
@@ -303,7 +300,7 @@ export default function PhysicsParticleSystem() {
     geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
     geometry.setAttribute('velocity', new THREE.BufferAttribute(velocities, 1));
 
-    const material = createAdvancedShaderMaterial();
+    const material = createScaleInspiredShaderMaterial();
     materialRef.current = material;
 
     return { geometry, material };
