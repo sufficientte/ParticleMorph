@@ -11,8 +11,8 @@ export interface ParticlePhysicsState {
 export class ParticlePhysicsEngine {
   private state: ParticlePhysicsState;
   private particleCount: number;
-  private damping: number = 0.98;
-  private springConstant: number = 0.15;
+  private damping: number = 0.92; // Less damping for faster movement
+  private springConstant: number = 0.35; // Higher spring constant for faster morphing
   private repulsionForce: number = 0.8;
   private attractionRadius: number = 8.0;
   private repulsionRadius: number = 2.0;

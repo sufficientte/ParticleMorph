@@ -237,10 +237,10 @@ export default function PhysicsParticleSystem() {
       // Adjust physics parameters based on shape
       if (physicsEngineRef.current) {
         const shapeParams = {
-          'logo': { damping: 0.95, springConstant: 0.18, repulsionForce: 1.0 },
-          'plane': { damping: 0.92, springConstant: 0.22, repulsionForce: 0.6 },
-          'satellite': { damping: 0.98, springConstant: 0.15, repulsionForce: 0.8 },
-          'dashboard': { damping: 0.90, springConstant: 0.25, repulsionForce: 0.4 }
+          'logo': { damping: 0.88, springConstant: 0.45, repulsionForce: 1.0 },
+          'plane': { damping: 0.85, springConstant: 0.50, repulsionForce: 0.6 },
+          'satellite': { damping: 0.90, springConstant: 0.40, repulsionForce: 0.8 },
+          'dashboard': { damping: 0.82, springConstant: 0.55, repulsionForce: 0.4 }
         };
         
         const params = shapeParams[currentShape as keyof typeof shapeParams] || shapeParams.logo;

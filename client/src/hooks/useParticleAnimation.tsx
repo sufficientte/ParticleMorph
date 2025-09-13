@@ -73,7 +73,7 @@ export function useParticleAnimation() {
           return;
       }
       step++;
-      sequenceTimeoutRef.current = setTimeout(nextStep, 3500);
+      sequenceTimeoutRef.current = setTimeout(nextStep, 1800); // Faster morphing sequence
     };
 
     nextStep();
