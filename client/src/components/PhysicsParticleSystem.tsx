@@ -5,7 +5,7 @@ import { useParticleAnimation } from '../hooks/useParticleAnimation';
 import { ParticlePhysicsEngine } from '../utils/particlePhysics';
 
 const PARTICLE_COUNT = 1200; // Professional particle count - Scale.com style
-const TRAIL_LENGTH = 5;
+const TRAIL_LENGTH = 3; // Reduced for better GPU performance
 
 // Scale.com inspired clean, professional shader material
 const createScaleInspiredShaderMaterial = () => {
@@ -88,6 +88,10 @@ export default function PhysicsParticleSystem() {
   
   const { targetPositions, currentShape } = useParticleAnimation();
   const [previousPositions, setPreviousPositions] = useState<Float32Array[]>([]);
+  
+  // Pre-allocated trail resources to prevent GPU memory leaks
+  const trailGeometries = useRef<THREE.BufferGeometry[]>([]);
+  const trailMaterials = useRef<THREE.PointsMaterial[]>([]);
   
   // Enhanced audio system with 3D positioning
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -306,12 +310,42 @@ export default function PhysicsParticleSystem() {
     return { geometry, material };
   }, []);
 
-  // Initialize physics engine after geometry is created
+  // Initialize physics engine and trail resources after geometry is created
   useEffect(() => {
     if (physicsEngineRef.current && geometry) {
       const initialPositions = geometry.attributes.position.array as Float32Array;
       physicsEngineRef.current.setPositions(initialPositions);
     }
+    
+    // Initialize pre-allocated trail resources to prevent memory leaks
+    if (trailGeometries.current.length === 0) {
+      for (let i = 0; i < TRAIL_LENGTH; i++) {
+        const trailGeometry = new THREE.BufferGeometry();
+        const emptyPositions = new Float32Array(PARTICLE_COUNT * 3);
+        trailGeometry.setAttribute('position', new THREE.BufferAttribute(emptyPositions, 3));
+        trailGeometries.current.push(trailGeometry);
+        
+        const opacity = 0.25 * Math.pow(0.6, i);
+        const size = 0.6 * Math.pow(0.7, i);
+        const trailMaterial = new THREE.PointsMaterial({
+          size: size,
+          color: new THREE.Color().setHSL(0.55 + i * 0.05, 0.8, 0.4),
+          transparent: true,
+          opacity: opacity,
+          sizeAttenuation: true,
+          blending: THREE.AdditiveBlending
+        });
+        trailMaterials.current.push(trailMaterial);
+      }
+    }
+    
+    // Cleanup function to dispose resources
+    return () => {
+      trailGeometries.current.forEach(geo => geo.dispose());
+      trailMaterials.current.forEach(mat => mat.dispose());
+      trailGeometries.current = [];
+      trailMaterials.current = [];
+    };
   }, [geometry]);
 
   // Advanced physics-based animation loop
@@ -427,30 +461,23 @@ export default function PhysicsParticleSystem() {
     <>
       <points ref={particlesRef} geometry={geometry} material={material} />
       
-      {/* Enhanced trails with physics-based opacity */}
-      {previousPositions.slice(0, 3).map((trailPositions, index) => {
-        if (!trailPositions) return null;
+      {/* Enhanced trails with pre-allocated geometries/materials */}
+      {previousPositions.slice(0, TRAIL_LENGTH).map((trailPositions, index) => {
+        if (!trailPositions || !trailGeometries.current[index] || !trailMaterials.current[index]) return null;
         
-        const trailGeometry = new THREE.BufferGeometry();
-        trailGeometry.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
-        
-        const opacity = 0.25 * Math.pow(0.6, index);
-        const size = 0.6 * Math.pow(0.7, index);
-        
-        const trailMaterial = new THREE.PointsMaterial({
-          size: size,
-          color: new THREE.Color().setHSL(0.55 + index * 0.05, 0.8, 0.4),
-          transparent: true,
-          opacity: opacity,
-          blending: THREE.AdditiveBlending,
-          sizeAttenuation: false,
-        });
+        // Update existing geometry in-place instead of creating new one
+        const trailGeometry = trailGeometries.current[index];
+        const positionAttribute = trailGeometry.getAttribute('position') as THREE.BufferAttribute;
+        if (positionAttribute) {
+          positionAttribute.array.set(trailPositions);
+          positionAttribute.needsUpdate = true;
+        }
         
         return (
           <points
             key={`trail-${index}`}
             geometry={trailGeometry}
-            material={trailMaterial}
+            material={trailMaterials.current[index]}
           />
         );
       })}

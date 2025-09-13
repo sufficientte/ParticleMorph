@@ -1,9 +1,9 @@
 import { Canvas } from "@react-three/fiber";
 import React, { Suspense, useEffect, useState, Component, ReactNode } from "react";
 import "@fontsource/inter";
+import * as THREE from "three";
 import PhysicsParticleSystem from "./components/PhysicsParticleSystem";
-import Controls from "./components/Controls";
-import StageInfo from "./components/StageInfo";
+import Canvas2DFallback from "./components/Canvas2DFallback";
 
 // Types for the error boundary
 interface WebGLErrorBoundaryProps {
@@ -33,14 +33,7 @@ class WebGLErrorBoundary extends Component<WebGLErrorBoundaryProps, WebGLErrorBo
   render() {
     if (this.state.hasError) {
       return (
-        <div className="w-full h-screen bg-gradient-to-br from-black via-gray-900 to-black flex flex-col items-center justify-center text-center p-8">
-          <div className="text-red-400 text-2xl font-bold mb-4">WebGL Not Available</div>
-          <div className="text-gray-300 text-lg mb-6 max-w-2xl">
-            Your browser or device doesn't support WebGL, which is required for the 3D particle animation.
-          </div>
-          <div className="text-gray-400 text-sm max-w-xl">
-            Please try using a different browser (Chrome, Firefox, Edge) or enable hardware acceleration in your browser settings.
-          </div>
+        <div className="w-full h-screen bg-gradient-to-br from-black via-gray-900 to-black">
         </div>
       );
     }
@@ -48,77 +41,73 @@ class WebGLErrorBoundary extends Component<WebGLErrorBoundaryProps, WebGLErrorBo
   }
 }
 
-// Function to check WebGL support
-function checkWebGLSupport() {
+// Robust WebGL2 detection (Three.js r163+ requires WebGL2)
+function checkWebGLSupport(): { supported: boolean; webgl2: boolean } {
   try {
     const canvas = document.createElement('canvas');
-    const context = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-    return !!context;
+    
+    // Test WebGL2 only (required for modern Three.js)
+    try {
+      const webgl2Context = canvas.getContext('webgl2', {
+        antialias: false,
+        alpha: true,
+        powerPreference: "low-power",
+        preserveDrawingBuffer: false,
+        stencil: false,
+        depth: true,
+        failIfMajorPerformanceCaveat: false,
+      });
+      
+      if (webgl2Context) {
+        console.log('WebGL2 context available - will use Three.js');
+        return { supported: true, webgl2: true };
+      }
+    } catch (e) {
+      console.log('WebGL2 not available:', e);
+    }
+    
+    console.log('WebGL2 not supported - will use Canvas2D fallback');
+    return { supported: false, webgl2: false };
   } catch (e) {
-    return false;
+    console.log('WebGL detection failed:', e);
+    return { supported: false, webgl2: false };
   }
 }
 
 function App() {
-  const [showCanvas, setShowCanvas] = useState(false);
-  const [webglSupported, setWebglSupported] = useState(true);
+  const [webglInfo, setWebglInfo] = useState<{ supported: boolean; webgl2: boolean } | null>(null);
 
   useEffect(() => {
-    // Check WebGL support before showing canvas
-    const supported = checkWebGLSupport();
-    setWebglSupported(supported);
+    // Robust WebGL detection on mount
+    const info = checkWebGLSupport();
+    setWebglInfo(info);
     
-    if (supported) {
-      setShowCanvas(true);
+    if (!info.supported) {
+      console.log('WebGL not supported, will use Canvas2D fallback');
+    } else {
+      console.log(`WebGL supported: ${info.webgl2 ? 'WebGL2' : 'WebGL1'}`);
     }
   }, []);
 
-  if (!webglSupported) {
+  // Show loading state during detection
+  if (!webglInfo) {
     return (
-      <div className="w-full h-screen bg-gradient-to-br from-black via-gray-900 to-black flex flex-col items-center justify-center text-center p-8">
-        <div className="text-red-400 text-2xl font-bold mb-4">WebGL Not Supported</div>
-        <div className="text-gray-300 text-lg mb-6 max-w-2xl">
-          Your browser doesn't support WebGL, which is required for the 3D particle animation.
-        </div>
-        <div className="text-gray-400 text-sm max-w-xl mb-8">
-          Please try using a different browser (Chrome, Firefox, Edge) or enable hardware acceleration.
-        </div>
-        <div className="backdrop-blur-md bg-black/30 p-4 rounded-lg border border-white/10">
-          <div className="font-bold text-white mb-2">Expected Animation Features:</div>
-          <div className="text-gray-300 text-sm">
-            • Ultra-small particle morphing (2500+ particles)<br/>
-            • Logo → Plane → Satellite → Dashboard transitions<br/>
-            • Smooth animations with turbulence effects<br/>
-            • Interactive controls for shape switching
-          </div>
-        </div>
+      <div className="w-full h-screen bg-gradient-to-br from-black via-gray-900 to-black">
       </div>
     );
   }
 
-  if (!showCanvas) {
+  // Use Canvas2D fallback if WebGL is not supported
+  if (!webglInfo.supported) {
     return (
-      <div className="w-full h-screen bg-gradient-to-br from-black via-gray-900 to-black flex items-center justify-center">
-        <div className="text-cyan-400 text-xl">Initializing WebGL...</div>
+      <div className="w-full h-screen bg-gradient-to-br from-black via-gray-900 to-black">
+        <Canvas2DFallback />
       </div>
     );
   }
 
   return (
     <div className="w-full h-screen relative overflow-hidden bg-gradient-to-br from-black via-gray-900 to-black">
-      {/* Info Panel */}
-      <div className="absolute top-6 left-6 z-20 text-gray-300 text-sm backdrop-blur-md bg-black/30 p-4 rounded-lg border border-white/10">
-        <div className="font-bold text-white">3D Hero Animation</div>
-        <div>Logo → Particles → Shapes → Logo</div>
-        <div className="mt-2 text-xs opacity-80">
-          Dark theme optimized<br />
-          Premium particle effects
-        </div>
-      </div>
-
-      {/* Stage Info */}
-      <StageInfo />
-
       {/* Three.js Canvas with Error Boundary */}
       <WebGLErrorBoundary>
         <Canvas
@@ -128,19 +117,48 @@ function App() {
             near: 0.1,
             far: 1000,
           }}
-          gl={{
-            antialias: false, // Disable for better compatibility
-            alpha: true,
-            powerPreference: "default", // Use default instead of high-performance
-            preserveDrawingBuffer: false,
-            stencil: false,
-            depth: true,
-            failIfMajorPerformanceCaveat: false,
+          dpr={[1, 1]} // Fixed DPR to reduce GPU memory pressure
+          gl={(canvas) => {
+            // Use WebGL2 with defensive creation (Three.js r163+ requires WebGL2)
+            try {
+              const contextAttributes = {
+                antialias: false,
+                alpha: true,
+                powerPreference: "low-power" as const,
+                preserveDrawingBuffer: false,
+                stencil: false,
+                depth: true,
+                failIfMajorPerformanceCaveat: false,
+              };
+              
+              // Three.js r163+ requires WebGL2
+              const context = canvas.getContext('webgl2', contextAttributes) as WebGL2RenderingContext;
+              if (!context) {
+                throw new Error('Failed to create WebGL2 context');
+              }
+              
+              console.log('Successfully created WebGL2 renderer');
+              return new THREE.WebGLRenderer({ canvas, context, ...contextAttributes });
+            } catch (error) {
+              console.error('WebGL2 renderer creation failed:', error);
+              throw error;
+            }
           }}
           style={{ background: 'transparent' }}
+          onCreated={({ gl }) => {
+            // Add WebGL context loss handlers
+            const canvas = gl.domElement;
+            canvas.addEventListener('webglcontextlost', (e) => {
+              e.preventDefault();
+              console.log('WebGL context lost, preventing default');
+            }, false);
+            canvas.addEventListener('webglcontextrestored', () => {
+              console.log('WebGL context restored');
+            }, false);
+          }}
           onError={(error) => {
             console.error('Canvas error:', error);
-            throw new Error('Failed to initialize WebGL context');
+            // Don't throw to avoid error boundary loops
           }}
         >
           <color attach="background" args={["#000000"]} />
@@ -161,21 +179,6 @@ function App() {
           </Suspense>
         </Canvas>
       </WebGLErrorBoundary>
-
-      {/* Controls */}
-      <Controls />
-
-      {/* Reference */}
-      <div className="absolute bottom-4 right-4 z-20">
-        <a 
-          href="https://scale.com" 
-          target="_blank" 
-          rel="noopener noreferrer"
-          className="text-gray-400 hover:text-cyan-400 text-xs transition-colors duration-200 backdrop-blur-md bg-black/20 px-2 py-1 rounded border border-white/10"
-        >
-          scale.com
-        </a>
-      </div>
     </div>
   );
 }
